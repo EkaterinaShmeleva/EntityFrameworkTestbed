@@ -1,4 +1,5 @@
 using EntityFrameworkTestbed.Data;
+using EntityFrameworkTestbed.Helper;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,10 +16,23 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+
+
+}
+else
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        //dbContext.Database.EnsureDeleted();
+        //dbContext.Database.EnsureCreated();
+        await dbContext.SeedCategories();
+    }
 }
 
 
-app.UseHttpsRedirection();
+
+    app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthorization();

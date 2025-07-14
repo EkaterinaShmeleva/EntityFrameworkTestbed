@@ -1,6 +1,7 @@
 using EntityFrameworkTestbed.Data;
 using EntityFrameworkTestbed.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace EntityFrameworkTestbed.Controllers
@@ -17,7 +18,8 @@ namespace EntityFrameworkTestbed.Controllers
         // GET: Product
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Products.ToListAsync());
+            var applicationDbContext = _context.Products.Include(p => p.Category);
+            return View(await applicationDbContext.ToListAsync());
         }
 
         // GET: Product/Details/5
@@ -29,6 +31,7 @@ namespace EntityFrameworkTestbed.Controllers
             }
 
             var product = await _context.Products
+                .Include(p => p.Category)
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (product == null)
             {
@@ -41,6 +44,7 @@ namespace EntityFrameworkTestbed.Controllers
         // GET: Product/Create
         public IActionResult Create()
         {
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Id");
             return View();
         }
 
@@ -49,14 +53,17 @@ namespace EntityFrameworkTestbed.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Name")] Product product)
+        public async Task<IActionResult> Create([Bind("Id,Name,CategoryId")] Product product)
         {
-            if (ModelState.IsValid)
+            product.Category = _context.Categories.FirstOrDefault(c => c.Id == product.CategoryId);
+            ModelState.ClearValidationState(nameof(product));
+            if (!TryValidateModel(product, nameof(product)))
             {
                 _context.Add(product);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Id", product.CategoryId);
             return View(product);
         }
 
@@ -73,6 +80,7 @@ namespace EntityFrameworkTestbed.Controllers
             {
                 return NotFound();
             }
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Id", product.CategoryId);
             return View(product);
         }
 
@@ -81,7 +89,7 @@ namespace EntityFrameworkTestbed.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name")] Product product)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,CategoryId")] Product product)
         {
             if (id != product.Id)
             {
@@ -108,6 +116,7 @@ namespace EntityFrameworkTestbed.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Id", product.CategoryId);
             return View(product);
         }
 
@@ -120,6 +129,7 @@ namespace EntityFrameworkTestbed.Controllers
             }
 
             var product = await _context.Products
+                .Include(p => p.Category)
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (product == null)
             {
