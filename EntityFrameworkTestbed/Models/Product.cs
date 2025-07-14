@@ -8,7 +8,6 @@ namespace EntityFrameworkTestbed.Models
         public required string Name { get; set; }
 
 
-        [ForeignKey(nameof(Category))]
         public int CategoryId { get; set; }
 
         // Navigation
