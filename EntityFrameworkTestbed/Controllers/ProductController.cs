@@ -3,16 +3,19 @@ using EntityFrameworkTestbed.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace EntityFrameworkTestbed.Controllers
 {
     public class ProductController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IMemoryCache _memory;
 
-        public ProductController(ApplicationDbContext context)
+        public ProductController(ApplicationDbContext context, IMemoryCache memory)
         {
             _context = context;
+            _memory = memory;
         }
 
         // GET: Product
@@ -20,6 +23,7 @@ namespace EntityFrameworkTestbed.Controllers
         {
             var applicationDbContext = _context.Products.Include(p => p.Category);
             return View(await applicationDbContext.ToListAsync());
+
         }
 
         // GET: Product/Details/5
@@ -30,13 +34,24 @@ namespace EntityFrameworkTestbed.Controllers
                 return NotFound();
             }
 
-            var product = await _context.Products
+            if(_memory.TryGetValue(id, out Product product))
+            {
+                return View(product);
+            }
+
+            product = await _context.Products
                 .Include(p => p.Category)
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (product == null)
             {
                 return NotFound();
             }
+
+            _memory.Set(id, product, new MemoryCacheEntryOptions()
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpiration = new DateTimeOffset(DateTime.Now, TimeSpan.FromMinutes(10))
+            });
 
             return View(product);
         }

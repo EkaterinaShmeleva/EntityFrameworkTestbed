@@ -53,6 +53,10 @@ namespace EntityFrameworkTestbed.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal>("Price")
+                        .HasPrecision(2)
+                        .HasColumnType("decimal");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");

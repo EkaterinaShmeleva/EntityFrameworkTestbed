@@ -16,8 +16,13 @@ namespace EntityFrameworkTestbed.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            //fluent api
             modelBuilder.Entity<Product>(p =>
             {
+
+                p.Property(p => p.Price).HasColumnType("decimal").HasPrecision(2);
+                
                 // Relationships
                 p.HasOne(p => p.Category).WithMany(c => c.Products).HasForeignKey(p => p.CategoryId);
             });
